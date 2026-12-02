@@ -3,6 +3,7 @@
 **A tiny CPU and RAM usage indicator for the GNOME top bar, written in Rust.**
 
 [![CI](https://github.com/EduerPJ/sysmon-tray/actions/workflows/ci.yml/badge.svg)](https://github.com/EduerPJ/sysmon-tray/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/sysmon-tray.svg)](https://crates.io/crates/sysmon-tray)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ![sysmon-tray showing "CPU 4% · RAM 44%" in the GNOME top bar](docs/screenshot.png)
@@ -56,12 +57,12 @@ install -Dm644 sysmon-tray.desktop ~/.config/autostart/sysmon-tray.desktop
 
 The autostart entry runs `sysmon-tray` from your `PATH`; make sure `~/.local/bin` is on it. The binary needs glibc 2.34 or newer.
 
-### From source (Cargo)
+### From crates.io (Cargo)
 
 Requires Rust 1.80 or newer and a C linker (`gcc`).
 
 ```sh
-cargo install --git https://github.com/EduerPJ/sysmon-tray
+cargo install sysmon-tray
 ```
 
 ## Usage

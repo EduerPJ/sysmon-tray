@@ -53,12 +53,12 @@ install -Dm644 sysmon-tray.desktop ~/.config/autostart/sysmon-tray.desktop
 
 La entrada de arranque ejecuta `sysmon-tray` desde el `PATH`; comprueba que `~/.local/bin` esté en él. El binario necesita glibc 2.34 o superior.
 
-### Desde el código (Cargo)
+### Desde crates.io (Cargo)
 
 Requiere Rust 1.80 o superior y un enlazador de C (`gcc`).
 
 ```sh
-cargo install --git https://github.com/EduerPJ/sysmon-tray
+cargo install sysmon-tray
 ```
 
 ## Uso
