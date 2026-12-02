@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Sysmon Tray
+Comment=CPU and RAM usage in the top bar
+Comment[es]=Uso de CPU y RAM en la barra superior
+Exec=sysmon-tray
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-Delay=3

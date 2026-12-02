@@ -1,0 +1,32 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    # Oldest available runner, so the binary links against an older glibc.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: cargo test --locked
+      - run: cargo install cargo-deb --locked
+      - run: cargo deb --locked
+      - name: Build tarball and checksums
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          dir="sysmon-tray-${version}-x86_64-linux"
+          mkdir "$dir"
+          cp target/release/sysmon-tray README.md README.es.md LICENSE packaging/sysmon-tray.desktop "$dir/"
+          tar czf "$dir.tar.gz" "$dir"
+          cp target/debian/*.deb .
+          sha256sum *.tar.gz *.deb > SHA256SUMS
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --generate-notes *.tar.gz *.deb SHA256SUMS

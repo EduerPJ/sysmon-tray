@@ -2,18 +2,36 @@
 name = "sysmon-tray"
 version = "0.1.0"
 edition = "2021"
-description = "Indicador de bandeja para GNOME que muestra CPU y RAM como texto en la barra superior"
+description = "Tiny GNOME tray indicator that shows CPU and RAM usage as text in the top bar"
 license = "MIT"
 repository = "https://github.com/EduerPJ/sysmon-tray"
 readme = "README.md"
-keywords = ["gnome", "tray", "cpu", "ram", "statusnotifieritem"]
-categories = ["command-line-utilities"]
+keywords = ["gnome", "tray", "system-monitor", "cpu", "appindicator"]
+categories = ["os::linux-apis", "visualization"]
+rust-version = "1.80"
 
 [dependencies]
-# D-Bus en Rust puro (zbus); "blocking" + "async-io" evita arrastrar tokio.
+# Pure-Rust D-Bus (zbus); "blocking" + "async-io" avoids pulling in tokio.
 ksni = { version = "0.3.8", default-features = false, features = ["blocking", "async-io", "ayatana"] }
 
 [profile.release]
 opt-level = "s"
 lto = true
 strip = true
+
+[package.metadata.deb]
+maintainer = "Eduer Pallares <eduerpj@gmail.com>"
+section = "utils"
+priority = "optional"
+extended-description = """\
+Shows "CPU 12% · RAM 43%" in the GNOME top bar through the \
+StatusNotifierItem D-Bus protocol. Reads /proc directly, has no GTK \
+dependency and refreshes every 2 seconds. Requires the AppIndicator \
+GNOME Shell extension."""
+recommends = "gnome-shell-extension-appindicator"
+assets = [
+    ["target/release/sysmon-tray", "usr/bin/", "755"],
+    ["packaging/sysmon-tray.desktop", "etc/xdg/autostart/", "644"],
+    ["README.md", "usr/share/doc/sysmon-tray/", "644"],
+    ["README.es.md", "usr/share/doc/sysmon-tray/", "644"],
+]

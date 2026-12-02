@@ -1,10 +1,11 @@
-//! Elemento StatusNotifierItem: etiqueta de texto y un menú con "Salir".
+//! StatusNotifierItem: a text label plus a menu with a single "Quit" entry.
 //!
-//! El texto va en la etiqueta `XAyatanaLabel`, que la extensión de AppIndicator
-//! dibuja junto al icono con la fuente del panel. No se puede poner dentro del
-//! icono: la extensión encaja cualquier pixmap en un cuadrado del alto del panel.
+//! The text is published as the `XAyatanaLabel` property, which the AppIndicator
+//! extension draws next to the icon using the panel font. It cannot live inside
+//! the icon: the extension fits every pixmap into a panel-height square.
 
 use ksni::menu::StandardItem;
+use std::env;
 use std::sync::mpsc::Sender;
 
 pub struct SysmonTray {
@@ -25,9 +26,27 @@ impl SysmonTray {
     }
 }
 
+/// Menu label for the given locale (e.g. `es_CO.UTF-8`): Spanish or English.
+fn quit_label(locale: &str) -> &'static str {
+    if locale.starts_with("es") {
+        "Salir"
+    } else {
+        "Quit"
+    }
+}
+
+/// First non-empty of LC_ALL, LC_MESSAGES, LANG, as gettext would resolve it.
+fn current_locale() -> String {
+    ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .filter_map(|name| env::var(name).ok())
+        .find(|value| !value.is_empty())
+        .unwrap_or_default()
+}
+
 impl ksni::Tray for SysmonTray {
-    // `activate` y `secondary_activate` conservan su implementación por
-    // defecto (vacía): el clic no hace nada por parte de la aplicación.
+    // `activate` and `secondary_activate` keep their default (empty)
+    // implementation: clicking does nothing on the application side.
 
     fn id(&self) -> String {
         env!("CARGO_PKG_NAME").into()
@@ -37,8 +56,8 @@ impl ksni::Tray for SysmonTray {
         self.text.clone()
     }
 
-    // Sin icono visible: un píxel transparente. Si no se publica ninguno, la
-    // extensión dibuja su icono de reserva ("image-loading-symbolic").
+    // No visible icon: one transparent pixel. If no icon is published at all,
+    // the extension draws its fallback icon ("image-loading-symbolic").
     fn icon_pixmap(&self) -> Vec<ksni::Icon> {
         vec![ksni::Icon {
             width: 1,
@@ -51,21 +70,34 @@ impl ksni::Tray for SysmonTray {
         self.text.clone()
     }
 
-    // Texto más ancho posible, para que el panel no "baile" al cambiar los dígitos.
+    // Widest possible text, so the panel does not jiggle as digits change.
     fn x_ayatana_label_guide(&self) -> String {
         "CPU 100% · RAM 100%".into()
     }
 
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
         vec![StandardItem {
-            label: "Salir".into(),
+            label: quit_label(&current_locale()).into(),
             icon_name: "application-exit".into(),
             activate: Box::new(|this: &mut Self| {
-                // Si el receptor ya no existe, main está saliendo: nada que hacer.
+                // If the receiver is gone, main is already exiting: nothing to do.
                 let _ = this.quit.send(());
             }),
             ..Default::default()
         }
         .into()]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::quit_label;
+
+    #[test]
+    fn quit_label_follows_locale() {
+        assert_eq!(quit_label("es_CO.UTF-8"), "Salir");
+        assert_eq!(quit_label("es"), "Salir");
+        assert_eq!(quit_label("en_US.UTF-8"), "Quit");
+        assert_eq!(quit_label(""), "Quit");
     }
 }

@@ -1,20 +1,20 @@
-//! Lectura de /proc y cálculo de porcentajes de CPU y RAM.
+//! Reads /proc and computes CPU and RAM usage percentages.
 
 use std::fmt;
 use std::fs;
 
-/// Contadores acumulados de la línea agregada `cpu` de /proc/stat (en jiffies).
+/// Cumulative counters from the aggregate `cpu` line of /proc/stat (in jiffies).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CpuTimes {
     pub idle: u64,
     pub total: u64,
 }
 
-/// Extrae los contadores de la línea `cpu ` (agregado de todos los núcleos).
+/// Parses the `cpu ` line (the aggregate over all cores).
 pub fn parse_cpu_times(stat: &str) -> Option<CpuTimes> {
     let line = stat.lines().find(|l| l.starts_with("cpu "))?;
     // user nice system idle iowait irq softirq steal [guest guest_nice]
-    // guest y guest_nice ya están incluidos en user y nice: no se suman.
+    // guest and guest_nice are already included in user and nice: not added again.
     let fields = line
         .split_whitespace()
         .skip(1)
@@ -31,8 +31,8 @@ pub fn parse_cpu_times(stat: &str) -> Option<CpuTimes> {
     })
 }
 
-/// Porcentaje de CPU ocupada entre dos lecturas. `None` si no ha pasado tiempo
-/// o los contadores retroceden.
+/// Busy CPU percentage between two readings. `None` if no time has elapsed
+/// or the counters went backwards.
 pub fn cpu_percent(prev: CpuTimes, cur: CpuTimes) -> Option<f32> {
     let total = cur.total.checked_sub(prev.total)?;
     let idle = cur.idle.checked_sub(prev.idle)?;
@@ -42,7 +42,7 @@ pub fn cpu_percent(prev: CpuTimes, cur: CpuTimes) -> Option<f32> {
     Some((total - idle) as f32 * 100.0 / total as f32)
 }
 
-/// Porcentaje de RAM usada: (MemTotal - MemAvailable) / MemTotal.
+/// Used RAM percentage: (MemTotal - MemAvailable) / MemTotal.
 pub fn parse_mem_percent(meminfo: &str) -> Option<f32> {
     let field = |name: &str| -> Option<u64> {
         meminfo
@@ -61,7 +61,7 @@ pub fn parse_mem_percent(meminfo: &str) -> Option<f32> {
     Some((total - available) as f32 * 100.0 / total as f32)
 }
 
-/// Una muestra lista para mostrar; `None` significa "no se pudo leer".
+/// A sample ready to display; `None` means "could not be read".
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Sample {
     pub cpu: Option<f32>,
@@ -78,13 +78,13 @@ impl fmt::Display for Sample {
     }
 }
 
-/// Guarda la lectura anterior de /proc/stat para calcular el delta de CPU.
+/// Keeps the previous /proc/stat reading to compute the CPU delta.
 pub struct Sampler {
     prev: Option<CpuTimes>,
 }
 
 impl Sampler {
-    /// Toma ya una primera lectura para que la siguiente muestra tenga delta.
+    /// Takes a first reading right away so the next sample has a delta.
     pub fn new() -> Self {
         Self { prev: read_cpu_times() }
     }
@@ -118,7 +118,7 @@ cpu1 500 25 150 4000 75 0 10 0 0 0
 intr 123456 0 0
 ctxt 987654
 ";
-    // +200 de trabajo (user 150, system 50) y +800 de reposo (idle 750, iowait 50).
+    // +200 busy (user 150, system 50) and +800 idle (idle 750, iowait 50).
     const STAT_B: &str = "\
 cpu  1150 50 350 8750 200 0 20 0 0 0
 cpu0 575 25 175 4375 100 0 10 0 0 0
@@ -133,13 +133,13 @@ Buffers:          500000 kB
 
     #[test]
     fn parses_aggregate_cpu_line() {
-        let t = parse_cpu_times(STAT_A).expect("línea cpu");
+        let t = parse_cpu_times(STAT_A).expect("cpu line");
         assert_eq!(t, CpuTimes { idle: 8150, total: 9520 });
     }
 
     #[test]
     fn guest_columns_are_not_double_counted() {
-        let t = parse_cpu_times("cpu  10 0 10 80 0 0 0 0 7 3\n").expect("línea cpu");
+        let t = parse_cpu_times("cpu  10 0 10 80 0 0 0 0 7 3\n").expect("cpu line");
         assert_eq!(t.total, 100);
     }
 

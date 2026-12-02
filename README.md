@@ -1,78 +1,107 @@
 # sysmon-tray
 
-Indicador de bandeja para GNOME que muestra el uso de CPU y RAM como texto en la barra superior:
+**A tiny CPU and RAM usage indicator for the GNOME top bar, written in Rust.**
 
-```
-CPU 12% · RAM 43%
-```
+[![CI](https://github.com/EduerPJ/sysmon-tray/actions/workflows/ci.yml/badge.svg)](https://github.com/EduerPJ/sysmon-tray/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Escrito en Rust, sin GTK. Habla el protocolo StatusNotifierItem por D-Bus con la crate [`ksni`](https://crates.io/crates/ksni) y lee las métricas directamente de `/proc`.
+![sysmon-tray showing "CPU 4% · RAM 44%" in the GNOME top bar](docs/screenshot.png)
 
-## Requisitos
+*Leer en [español](README.es.md).*
 
-- GNOME Shell con la extensión **AppIndicator and KStatusNotifierItem Support** activa. En Ubuntu viene instalada como `ubuntu-appindicators@ubuntu.com`.
-- Rust 1.80 o superior y un enlazador de C (`gcc`).
+`sysmon-tray` puts one line of plain text in your panel, `CPU 12% · RAM 43%`, and nothing else. No graphs, no settings window, no GTK. It is a system tray (AppIndicator / StatusNotifierItem) application, not a GNOME Shell extension, so it does not break when GNOME Shell is upgraded.
 
-Probado en Ubuntu 26.04 con GNOME Shell 50.1.
+- Uses about 4 MB of RAM and no measurable CPU.
+- Single 2.3 MB binary, pure-Rust D-Bus through [`ksni`](https://crates.io/crates/ksni).
+- Reads `/proc/stat` and `/proc/meminfo` directly; refreshes every 2 seconds.
+- Works on Wayland and X11.
+- Shows `--` instead of crashing if `/proc` cannot be read.
 
-## Instalación
+## Requirements
+
+- Linux with GNOME Shell and the **AppIndicator and KStatusNotifierItem Support** extension enabled.
+  - Ubuntu ships it enabled by default (`ubuntu-appindicators@ubuntu.com`).
+  - Fedora, Debian, Arch and others: install `gnome-shell-extension-appindicator` or get it from [extensions.gnome.org](https://extensions.gnome.org/extension/615/appindicator-support/).
+
+Tested on Ubuntu 26.04 with GNOME Shell 50.1.
+
+## Install
+
+### Debian / Ubuntu (.deb)
+
+Download the `.deb` from the [latest release](https://github.com/EduerPJ/sysmon-tray/releases/latest) and install it:
 
 ```sh
-git clone https://github.com/EduerPJ/sysmon-tray
-cd sysmon-tray
+sudo apt install ./sysmon-tray_*_amd64.deb
+```
+
+The package installs the binary to `/usr/bin/sysmon-tray` and an autostart entry to `/etc/xdg/autostart/`, so the indicator starts on your next login. To start it right away, run `sysmon-tray &`.
+
+### Any distro (prebuilt binary)
+
+Download `sysmon-tray-*-x86_64-linux.tar.gz` from the [latest release](https://github.com/EduerPJ/sysmon-tray/releases/latest):
+
+```sh
+tar xzf sysmon-tray-*-x86_64-linux.tar.gz
+cd sysmon-tray-*-x86_64-linux
+install -Dm755 sysmon-tray ~/.local/bin/sysmon-tray
+install -Dm644 sysmon-tray.desktop ~/.config/autostart/sysmon-tray.desktop
+```
+
+The autostart entry runs `sysmon-tray` from your `PATH`; make sure `~/.local/bin` is on it. The binary needs glibc 2.35 or newer.
+
+### From source (Cargo)
+
+Requires Rust 1.80 or newer and a C linker (`gcc`).
+
+```sh
+cargo install --git https://github.com/EduerPJ/sysmon-tray
+```
+
+## Usage
+
+Run `sysmon-tray`. Right-click the text (or left-click, depending on the extension) and choose **Quit** to stop it. There are no options and no configuration file.
+
+## How it works
+
+| Metric | Source | Formula |
+| --- | --- | --- |
+| CPU | `/proc/stat`, aggregate `cpu` line | busy time / total time between two readings 2 s apart; `idle` and `iowait` count as idle |
+| RAM | `/proc/meminfo` | `(MemTotal - MemAvailable) / MemTotal` |
+
+The text is published as the `XAyatanaLabel` property of the tray item, which the AppIndicator extension draws next to the icon in the panel font. It is not rendered into the icon because the extension fits every icon pixmap into a panel-height square, which makes text unreadable. The icon itself is a single transparent pixel: if no icon is published, the extension shows a placeholder.
+
+## Limitations
+
+- **GNOME only in practice.** `XAyatanaLabel` is a non-standard property. Trays that ignore it, such as KDE Plasma, show an empty item.
+- **A small gap** remains to the left of the text, where the extension reserves the icon slot.
+- **Left-click behaviour** is decided by the extension, which may open the menu.
+- **Not configurable.** The interval and the format are compile-time constants in `src/main.rs` and `src/metrics.rs`.
+- **x86-64 release builds only.** Other architectures need to build from source.
+
+## Alternatives
+
+If you want graphs, temperatures, network speed or per-core data, use a GNOME Shell extension such as [Vitals](https://extensions.gnome.org/extension/1460/vitals/) or [System Monitor](https://extensions.gnome.org/extension/6807/system-monitor/). `sysmon-tray` is for people who want two numbers and nothing that depends on the Shell version.
+
+## Development
+
+```sh
 cargo build --release
-./target/release/sysmon-tray
-```
-
-Para instalarlo en `~/.cargo/bin`:
-
-```sh
-cargo install --path .
-```
-
-### Arranque automático
-
-Crea `~/.config/autostart/sysmon-tray.desktop` con la ruta absoluta del binario:
-
-```ini
-[Desktop Entry]
-Type=Application
-Name=Sysmon Tray
-Comment=CPU y RAM en la barra superior
-Exec=/ruta/al/binario/sysmon-tray
-Terminal=false
-NoDisplay=true
-X-GNOME-Autostart-enabled=true
-X-GNOME-Autostart-Delay=3
-```
-
-## Cómo funciona
-
-- **CPU**: porcentaje ocupado entre dos lecturas de la línea `cpu` de `/proc/stat`, separadas 2 segundos.
-- **RAM**: `(MemTotal - MemAvailable) / MemTotal` de `/proc/meminfo`.
-- Si `/proc` no se puede leer, muestra `--` en lugar de salir.
-- El menú contextual solo tiene **Salir**. La aplicación no reacciona al clic.
-
-El texto se publica en la propiedad `XAyatanaLabel`, que la extensión dibuja con la fuente del panel. No va dentro del icono porque la extensión encaja cualquier pixmap en un cuadrado del alto del panel, y el texto queda ilegible. El icono es un píxel transparente: si no se publica ninguno, la extensión muestra uno de reserva.
-
-## Limitaciones
-
-- Depende de `XAyatanaLabel`, una propiedad no estándar. En bandejas que no la soportan (por ejemplo KDE Plasma) no se verá el texto.
-- La extensión reserva la casilla del icono, así que queda un pequeño hueco a la izquierda del texto.
-- El comportamiento del clic izquierdo lo decide la extensión, que puede abrir el menú por su cuenta.
-
-## Desarrollo
-
-```sh
 cargo test
+cargo deb        # builds the .deb, needs `cargo install cargo-deb`
 ```
 
-| Archivo | Contenido |
+| File | Contents |
 | --- | --- |
-| `src/metrics.rs` | Lectura de `/proc`, cálculo de porcentajes y tests |
-| `src/tray.rs` | Implementación de `ksni::Tray` |
-| `src/main.rs` | Bucle principal |
+| `src/metrics.rs` | `/proc` parsing, percentage maths and unit tests |
+| `src/tray.rs` | `ksni::Tray` implementation |
+| `src/main.rs` | Sampling loop |
+| `packaging/` | Autostart desktop entry |
 
-## Licencia
+Pushing a `v*` tag builds the `.deb` and the tarball and publishes a GitHub release.
+
+Issues and pull requests are welcome.
+
+## License
 
 [MIT](LICENSE)
