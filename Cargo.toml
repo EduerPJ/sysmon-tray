@@ -1,0 +1,19 @@
+[package]
+name = "sysmon-tray"
+version = "0.1.0"
+edition = "2021"
+description = "Indicador de bandeja para GNOME que muestra CPU y RAM como texto en la barra superior"
+license = "MIT"
+repository = "https://github.com/EduerPJ/sysmon-tray"
+readme = "README.md"
+keywords = ["gnome", "tray", "cpu", "ram", "statusnotifieritem"]
+categories = ["command-line-utilities"]
+
+[dependencies]
+# D-Bus en Rust puro (zbus); "blocking" + "async-io" evita arrastrar tokio.
+ksni = { version = "0.3.8", default-features = false, features = ["blocking", "async-io", "ayatana"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
