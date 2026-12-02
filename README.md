@@ -54,7 +54,7 @@ install -Dm755 sysmon-tray ~/.local/bin/sysmon-tray
 install -Dm644 sysmon-tray.desktop ~/.config/autostart/sysmon-tray.desktop
 ```
 
-The autostart entry runs `sysmon-tray` from your `PATH`; make sure `~/.local/bin` is on it. The binary needs glibc 2.35 or newer.
+The autostart entry runs `sysmon-tray` from your `PATH`; make sure `~/.local/bin` is on it. The binary needs glibc 2.34 or newer.
 
 ### From source (Cargo)
 
