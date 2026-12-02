@@ -11,11 +11,17 @@
 
 `sysmon-tray` puts one line of plain text in your panel, `CPU 12% · RAM 43%`, and nothing else. No graphs, no settings window, no GTK. It is a system tray (AppIndicator / StatusNotifierItem) application, not a GNOME Shell extension, so it does not break when GNOME Shell is upgraded.
 
-- Uses about 4 MB of RAM and no measurable CPU.
-- Single 2.3 MB binary, pure-Rust D-Bus through [`ksni`](https://crates.io/crates/ksni).
-- Reads `/proc/stat` and `/proc/meminfo` directly; refreshes every 2 seconds.
-- Works on Wayland and X11.
-- Shows `--` instead of crashing if `/proc` cannot be read.
+## Why sysmon-tray
+
+**Simple.** Two numbers, always visible, updated every 2 seconds. Nothing to configure, nothing to learn. Install it and forget it is there.
+
+**Light.** About 4 MB of RAM and no measurable CPU, in a single 2.3 MB binary. A monitor should not show up in its own readings.
+
+**Safe.** It runs as your user and never asks for root. It makes no network connections, writes no files and collects nothing. All it does is read two world-readable files, `/proc/stat` and `/proc/meminfo`. The code is about 300 lines of Rust with `#![forbid(unsafe_code)]`, short enough to audit over a coffee.
+
+**Sturdy.** GNOME Shell extensions tend to break on every Shell upgrade. This is a regular tray application speaking a stable D-Bus protocol, so it keeps working. If `/proc` ever cannot be read it shows `--` instead of crashing.
+
+**Practical.** One `.deb` or one binary, it starts with your session, and it works on both Wayland and X11.
 
 ## Requirements
 

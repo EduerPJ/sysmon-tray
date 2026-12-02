@@ -8,11 +8,17 @@
 
 `sysmon-tray` pone una línea de texto en el panel, `CPU 12% · RAM 43%`, y nada más. Sin gráficas, sin ventana de ajustes, sin GTK. Es una aplicación de bandeja (AppIndicator / StatusNotifierItem), no una extensión de GNOME Shell, así que no se rompe al actualizar la Shell.
 
-- Usa unos 4 MB de RAM y una CPU inapreciable.
-- Un único binario de 2,3 MB, con D-Bus en Rust puro mediante [`ksni`](https://crates.io/crates/ksni).
-- Lee `/proc/stat` y `/proc/meminfo` directamente; se actualiza cada 2 segundos.
-- Funciona en Wayland y X11.
-- Muestra `--` en lugar de fallar si no se puede leer `/proc`.
+## Por qué sysmon-tray
+
+**Sencillo.** Dos números, siempre a la vista, actualizados cada 2 segundos. Nada que configurar ni que aprender. Lo instalas y te olvidas de que está ahí.
+
+**Ligero.** Unos 4 MB de RAM y una CPU inapreciable, en un único binario de 2,3 MB. Un monitor no debería aparecer en sus propias lecturas.
+
+**Seguro.** Corre con tu usuario y nunca pide root. No abre conexiones de red, no escribe archivos y no recopila nada. Solo lee dos archivos que cualquiera puede leer, `/proc/stat` y `/proc/meminfo`. El código son unas 300 líneas de Rust con `#![forbid(unsafe_code)]`: se audita en lo que dura un café.
+
+**Robusto.** Las extensiones de GNOME Shell suelen romperse con cada actualización de la Shell. Esto es una aplicación de bandeja normal que habla un protocolo D-Bus estable, así que sigue funcionando. Si alguna vez no puede leer `/proc`, muestra `--` en lugar de fallar.
+
+**Práctico.** Un `.deb` o un binario, arranca con tu sesión y funciona en Wayland y en X11.
 
 ## Requisitos
 
