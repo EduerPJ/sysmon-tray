@@ -1,6 +1,6 @@
 [package]
 name = "sysmon-tray"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Tiny tray indicator for GNOME and Linux Mint Cinnamon that shows CPU and RAM usage as text"
 license = "MIT"
