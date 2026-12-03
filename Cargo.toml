@@ -2,16 +2,18 @@
 name = "sysmon-tray"
 version = "0.1.0"
 edition = "2021"
-description = "Tiny GNOME tray indicator that shows CPU and RAM usage as text in the top bar"
+description = "Tiny tray indicator for GNOME and Linux Mint Cinnamon that shows CPU and RAM usage as text"
 license = "MIT"
 repository = "https://github.com/EduerPJ/sysmon-tray"
 readme = "README.md"
-keywords = ["gnome", "tray", "system-monitor", "cpu", "appindicator"]
+keywords = ["gnome", "cinnamon", "tray", "system-monitor", "cpu"]
 categories = ["os::linux-apis", "visualization"]
 rust-version = "1.80"
 
 [dependencies]
 # Pure-Rust D-Bus (zbus); "blocking" + "async-io" avoids pulling in tokio.
+# Same zbus ksni already uses; talked to directly for Cinnamon's native XApp protocol.
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
 ksni = { version = "0.3.8", default-features = false, features = ["blocking", "async-io", "ayatana"] }
 
 [profile.release]
@@ -24,10 +26,11 @@ maintainer = "Eduer Pallares <eduerpj@gmail.com>"
 section = "utils"
 priority = "optional"
 extended-description = """\
-Shows "CPU 12% · RAM 43%" in the GNOME top bar through the \
-StatusNotifierItem D-Bus protocol. Reads /proc directly, has no GTK \
-dependency and refreshes every 2 seconds. Requires the AppIndicator \
-GNOME Shell extension."""
+Shows "CPU 12% · RAM 43%" in the GNOME or Linux Mint Cinnamon panel. \
+Uses the StatusNotifierItem protocol on GNOME and the native XApp status \
+icon on Cinnamon. Reads /proc directly, has no GTK dependency and \
+refreshes every 2 seconds. On GNOME it requires the AppIndicator Shell \
+extension."""
 recommends = "gnome-shell-extension-appindicator"
 assets = [
     ["target/release/sysmon-tray", "usr/bin/", "755"],

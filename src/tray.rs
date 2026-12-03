@@ -14,9 +14,9 @@ pub struct SysmonTray {
 }
 
 impl SysmonTray {
-    pub fn new(quit: Sender<()>) -> Self {
+    pub fn new(quit: Sender<()>, text: &str) -> Self {
         Self {
-            text: "CPU -- · RAM --".to_string(),
+            text: text.to_string(),
             quit,
         }
     }
